@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 from devsec_platform.guardrails import RBACEngine
 from devsec_platform.orchestrator import Orchestrator
-from devsec_platform.schemas import ScanRequest, ScanTarget, validate_scan_request_data
+from devsec_platform.schemas import RemediationPlan, ScanRequest, ScanTarget, UnifiedRisk, validate_scan_request_data
 
 MAX_REQUEST_BODY_BYTES = 2 * 1024 * 1024  # 2 MiB
 
@@ -137,6 +137,52 @@ class DevSecAPIHandler(BaseHTTPRequestHandler):
                 "title": f"fix(security): remediate {plan.get('risk_id', 'RISK')}",
             }
             self._json(200, result)
+            return
+
+        if parsed.path == "/api/v1/remediations/apply-and-verify":
+            try:
+                payload = self._read_json()
+            except RequestTooLarge as exc:
+                self._json(413, {"error": str(exc)})
+                return
+            try:
+                plan_data = payload.get("plan", {})
+                risk_data = payload.get("risk", {})
+                plan = RemediationPlan(
+                    risk_id=plan_data.get("risk_id", ""),
+                    action_type=plan_data.get("action_type", "github_pr"),
+                    files_to_change=plan_data.get("files_to_change", []),
+                    patch_summary=plan_data.get("patch_summary", ""),
+                    validation_steps=plan_data.get("validation_steps", []),
+                    safe_to_auto_apply=plan_data.get("safe_to_auto_apply", False),
+                    auto_patch_type=plan_data.get("auto_patch_type"),
+                )
+                risk = UnifiedRisk(
+                    risk_id=risk_data.get("risk_id", plan.risk_id),
+                    title=risk_data.get("title", ""),
+                    severity=risk_data.get("severity", "MEDIUM"),
+                    exploitability_score=risk_data.get("exploitability_score", 0.0),
+                    exposure_score=risk_data.get("exposure_score", 0.0),
+                    business_impact_score=risk_data.get("business_impact_score", 0.0),
+                    composite_score=risk_data.get("composite_score", 0.0),
+                    business_service=risk_data.get("business_service", "unknown"),
+                    internet_exposed=risk_data.get("internet_exposed", False),
+                    correlated_findings=risk_data.get("correlated_findings", []),
+                    recommendation=risk_data.get("recommendation", ""),
+                )
+                result = self.orchestrator.apply_and_verify_remediation(
+                    plan=plan,
+                    risk=risk,
+                    repo_root=payload.get("repo_root", "."),
+                    roles=payload.get("roles", []),
+                    actor=payload.get("actor", "api-user"),
+                    apply_in_place=payload.get("apply_in_place", False),
+                )
+                self._json(200, result)
+            except PermissionError as exc:
+                self._json(403, {"error": str(exc)})
+            except Exception as exc:
+                self._json(400, {"error": str(exc)})
             return
 
         self._json(404, {"error": "not_found"})

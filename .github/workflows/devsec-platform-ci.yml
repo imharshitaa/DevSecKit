@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  pull-requests: write
+
 env:
   PYTHON_VERSION: "3.11"
   SEMGREP_VERSION: "1.74.0"
@@ -12,6 +16,10 @@ env:
   CHECKOV_VERSION: "3.2.86"
   GITLEAKS_VERSION: "8.19.2"
   TRUFFLEHOG_VERSION: "3.83.0"
+  # Warn-only by default -- flip DEVSEC_CI_ENFORCE to "1" once a baseline run
+  # confirms no pre-existing HIGH/CRITICAL self-findings would red-X CI.
+  DEVSEC_CI_FAIL_SEVERITY: "HIGH"
+  DEVSEC_CI_ENFORCE: "0"
 
 jobs:
   devsec-orchestrated-scan:
@@ -71,6 +79,40 @@ jobs:
           PY
           kill "$API_PID"
 
+      - name: Severity gate (PR scan)
+        run: python scripts/ci_gate.py scan-output.json
+
+      - name: Comment severity table on PR
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TABLE=$(python scripts/ci_gate.py scan-output.json)
+          BODY=$(printf 'DevSecKit scan results:\n\n```\n%s\n```\n' "$TABLE")
+          curl -sS -X POST \
+            -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" \
+            -d "$(python -c 'import json,sys; print(json.dumps({"body": sys.stdin.read()}))' <<< "$BODY")" \
+            || echo "::warning::PR comment failed (expected for fork PRs under default token permissions)"
+
+      - name: Run deploy-event scan + gate
+        if: github.event_name == 'push'
+        env:
+          DEVSEC_API_TOKEN: ci-token
+        run: |
+          python -m devsec_platform.api > deploy-api.log 2>&1 &
+          API_PID=$!
+          sleep 2
+          curl -sS -X POST http://127.0.0.1:8787/api/v1/scans \
+            -H 'Authorization: Bearer ci-token' \
+            -H 'content-type: application/json' \
+            -d '{"event_type":"deploy","target":{"repo_url":"."},"context":{"internet_exposed":false},"roles":["security_engineer"],"actor":"ci-bot"}' \
+            > deploy-scan-output.json
+          kill "$API_PID"
+          python scripts/ci_gate.py deploy-scan-output.json
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -78,4 +120,7 @@ jobs:
           path: |
             scan-output.json
             api.log
+            deploy-scan-output.json
+            deploy-api.log
             reports/audit/
+          if-no-files-found: ignore

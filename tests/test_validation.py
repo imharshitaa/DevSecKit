@@ -43,6 +43,23 @@ class ValidationTests(unittest.TestCase):
         )
         self.assertFalse(result.allowed)
 
+    def test_remediation_guardrail_blocks_real_env_files(self) -> None:
+        for path in [".env", ".env.local", ".env.production", "config/.env"]:
+            result = ValidationEngine.validate_remediation_plan(
+                [path],
+                "Replace hardcoded secret with environment variable reference",
+                repo_root=".",
+            )
+            self.assertFalse(result.allowed, f"expected {path} to be blocked")
+
+    def test_remediation_guardrail_allows_env_example(self) -> None:
+        result = ValidationEngine.validate_remediation_plan(
+            [".env.example"],
+            "Document the new environment variable placeholder",
+            repo_root=".",
+        )
+        self.assertTrue(result.allowed, result.reason)
+
 
 if __name__ == "__main__":
     unittest.main()

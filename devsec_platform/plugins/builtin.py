@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import functools
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 from typing import Callable
+from urllib.parse import urlparse
 
 from devsec_platform.parsers import (
     parse_checkov_report,
@@ -15,8 +17,10 @@ from devsec_platform.parsers import (
     parse_trufflehog_report,
     parse_zap_report,
 )
+from devsec_platform.audit import AuditLogger
 from devsec_platform.plugins.base import SecurityPlugin
-from devsec_platform.schemas import Finding, ScanRequest, validate_finding
+from devsec_platform.plugins.easm_checks import max_domains, run_easm_checks
+from devsec_platform.schemas import AuditEvent, Finding, ScanRequest, validate_finding
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -83,6 +87,31 @@ class SCAPlugin(ScriptBackedPlugin):
     parser = staticmethod(parse_trivy_report)
     timeout_seconds = 420
 
+    def run(self, request: ScanRequest) -> list[Finding]:
+        findings = super().run(request)
+        image_ref = request.context.get("container_image")
+        if image_ref:
+            findings.extend(_TrivyImagePlugin().run(request))
+        return findings
+
+
+class _TrivyImagePlugin(ScriptBackedPlugin):
+    # Container image scanning reuses trivy's own "image" subcommand rather
+    # than introducing a 9th plugin_type -- same tool, same finding shape,
+    # distinguished only by tags["scan_mode"].
+    plugin_type = "sca"
+    tool_name = "trivy"
+    script = ROOT / "scanners/sca/trivy-image.sh"
+    report_name = "trivy-image.json"
+    parser = staticmethod(functools.partial(parse_trivy_report, scan_mode="image"))
+    timeout_seconds = 420
+
+    def _build_cmd(self, request: ScanRequest, report_path: Path) -> list[str]:
+        image_ref = str(request.context.get("container_image", ""))
+        if not image_ref:
+            raise RuntimeError("container image scan requires context.container_image")
+        return [str(self.script), image_ref, str(report_path)]
+
 
 class SecretsPlugin(SecurityPlugin):
     plugin_type = "secrets"
@@ -131,7 +160,18 @@ class CSPMPlugin(SecurityPlugin):
     tool_name = "cloud-cspm"
 
     def run(self, request: ScanRequest) -> list[Finding]:
-        # Placeholder for cloud account API integration.
+        # Honest stub: no cloud-account credentials/API integration exists in
+        # this environment. Documented plainly rather than implying parity
+        # with the plugins that run real tools -- see docs/ROADMAP.md.
+        AuditLogger().write(
+            AuditEvent(
+                actor=request.actor,
+                action="plugin.cspm.run",
+                resource=request.target.repo_url,
+                status="STUB",
+                message="cspm: stub, no findings produced, see docs/ROADMAP.md",
+            )
+        )
         return []
 
 
@@ -140,8 +180,27 @@ class EASMPlugin(SecurityPlugin):
     tool_name = "attack-surface-monitor"
 
     def run(self, request: ScanRequest) -> list[Finding]:
-        # Placeholder for external attack surface integration.
-        return []
+        # Hard safety rule: only ever targets domains the caller explicitly
+        # supplied -- never derived from repo_url, never crawled/brute-forced.
+        domains: list[str] = list(request.context.get("easm_domains") or [])
+
+        runtime_url = request.target.runtime_url
+        if runtime_url:
+            hostname = urlparse(runtime_url).hostname
+            if hostname and hostname not in domains:
+                domains.append(hostname)
+
+        if not domains:
+            return []
+
+        truncated = domains[: max_domains()]
+
+        findings: list[Finding] = []
+        for domain in truncated:
+            findings.extend(run_easm_checks(domain))
+        for f in findings:
+            validate_finding(f)
+        return findings
 
 
 class DASTPlugin(ScriptBackedPlugin):

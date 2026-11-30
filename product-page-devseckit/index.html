@@ -19,13 +19,18 @@
       <img src="favicon.svg" alt="" width="20" height="20" />
       <span>DevSecKit</span>
     </a>
-    <nav class="main-nav" aria-label="Primary">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+      <span class="sr-only">Menu</span>
+      <span class="nav-toggle-bars" aria-hidden="true"></span>
+    </button>
+    <nav class="main-nav" id="main-nav" aria-label="Primary">
       <a href="#terminal">Terminal</a>
       <a href="#findings">Sample Findings</a>
       <a href="#architecture">Architecture</a>
       <a href="#plugins">Plugins</a>
       <a href="#risk-engine">Risk Engine</a>
       <a href="#remediation">Remediation</a>
+      <a href="#cicd">CI/CD Gate</a>
       <a href="#quickstart">Quick Start</a>
       <a href="#api-playground">API</a>
       <a href="#docs">Docs</a>
@@ -188,7 +193,7 @@ Report written: reports/scan_report.json</pre>
 <section id="plugins" class="section section-alt">
   <div class="wrap">
     <h2>Plugin ecosystem</h2>
-    <p class="section-lede">Eight plugin types are defined in the SDK contract. Two are honestly stubbed pending external integrations.</p>
+    <p class="section-lede">Eight plugin types are defined in the SDK contract. Seven run real scans (EASM is passive and scope-limited to explicitly authorized domains); CSPM remains an honest stub pending cloud credentials.</p>
     <div class="plugin-grid" id="plugin-grid"></div>
   </div>
 </section>
@@ -243,12 +248,30 @@ severity:  composite ≥ 8.5 → CRITICAL · ≥ 7.0 → HIGH · ≥ 4.5 → MED
         <span class="stage-tag">implemented</span>
         <p><code>POST /api/v1/remediations/preview</code> returns a preview PR URL/branch without creating anything.</p>
       </li>
+      <li class="stage-implemented">
+        <strong>6. Auto-patch + before/after verification</strong>
+        <span class="stage-tag">implemented (scoped)</span>
+        <p>For three categories only — SCA dependency bump, a 5-entry IaC boolean-flip table, and secrets→env-var substitution — <code>autopatch.py</code> mutates a temporary copy of the repo and <code>verification.py</code> genuinely re-runs the real scanner to report resolved / still-present / newly-introduced rule IDs. SAST/DAST/IAST/CSPM/EASM stay plan-only.</p>
+      </li>
       <li class="stage-config">
-        <strong>6. Real PR creation</strong>
+        <strong>7. Real PR creation</strong>
         <span class="stage-tag">requires configuration</span>
         <p>Only runs with <code>GITHUB_TOKEN</code> set, <code>remediate:apply</code> RBAC permission, and <code>safe_to_auto_apply</code> (MEDIUM severity only); otherwise it reports back without creating a PR.</p>
       </li>
     </ol>
+  </div>
+</section>
+
+<!-- 8b. CI/CD security gate -->
+<section id="cicd" class="section">
+  <div class="wrap">
+    <h2>CI/CD security gate</h2>
+    <p class="section-lede">A stdlib-only severity gate (<code>scripts/ci_gate.py</code>) runs in <code>devsec-platform-ci.yml</code> on every pull request and push to <code>main</code>.</p>
+    <ul>
+      <li>Counts findings by severity from the real scan output and posts a markdown table as a PR comment (same-repo PRs only — fork PRs under the default token keep the severity check but skip the comment).</li>
+      <li><code>DEVSEC_CI_ENFORCE=0</code> by default (warn-only rollout); flip to <code>1</code> once a baseline run confirms no pre-existing HIGH/CRITICAL findings would immediately fail the build.</li>
+      <li>A second scan with <code>event_type=deploy</code> runs the same gate on every push to <code>main</code>.</li>
+    </ul>
   </div>
 </section>
 

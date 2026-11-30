@@ -35,7 +35,8 @@
     "tags": {
       "type": "object",
       "additionalProperties": {"type": "string"}
-    }
+    },
+    "cve_id": {"type": ["string", "null"]}
   },
   "additionalProperties": false
 }

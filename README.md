@@ -7,7 +7,7 @@ DevSecKit is a terminal-first DevSecOps toolkit with two layers:
 
 ## Quick Start
 
-- GitHub Pages demo: `https://imharshitaa.github.io/DevSecKit/product-page/`
+- GitHub Pages demo: `https://imharshitaa.github.io/DevSecKit/product-page-devseckit/`
 
 After cloning:
 
@@ -46,22 +46,25 @@ python3 -m devsec_platform.api
 
 Demo page:
 
-- [https://imharshitaa.github.io/DevSecKit/product-page/](https://imharshitaa.github.io/DevSecKit/product-page/)
+- [https://imharshitaa.github.io/DevSecKit/product-page-devseckit/](https://imharshitaa.github.io/DevSecKit/product-page-devseckit/)
 
 ## Platform Capabilities
 
 - Plugin SDK with normalized schemas for `sast`, `sca`, `secrets`, `iac`, `cspm`, `easm`, `dast`, `iast`
 - Rule-based + AI-assisted orchestration by events: `pr`, `deploy`, `runtime`
-- Real scanner-backed plugin adapters (Semgrep, Trivy, Gitleaks, TruffleHog, Checkov, ZAP, IAST-lite)
+- Real scanner-backed plugin adapters (Semgrep, Trivy, Gitleaks, TruffleHog, Checkov, ZAP, IAST-lite); EASM runs real passive checks against caller-authorized domains only; CSPM remains an honest stub (see [docs/ROADMAP.md](docs/ROADMAP.md))
 - Parallel scan execution with per-plugin hard timeouts and isolated temporary report directories
+- Risk correlation engine enriched with live EPSS scores + CISA KEV status (cached, with graceful offline fallback)
 - Risk correlation engine with unified risk object:
   - exploitability score
   - exposure score
   - business impact score
-  - composite score
-- AI module for context-aware vulnerability analysis and fix suggestions
-- Auto-remediation planner with GitHub PR preview/creation hooks
+  - composite score (now boosted by EPSS/KEV signal)
+- Container image scanning (Trivy image mode) and SBOM generation (CycloneDX + SPDX) via `--container-image`/`--sbom`
+- AI module for context-aware vulnerability analysis, fix suggestions, and best-effort OWASP Top10:2025 tagging
+- Auto-remediation planner with real, scope-limited patch generation (SCA bump / IaC boolean flip / secrets-to-env) plus genuine before/after re-scan verification, in addition to GitHub PR preview/creation hooks
 - Guardrails: RBAC, audit logs, remediation validation
+- CI/CD severity gate (`scripts/ci_gate.py`) with PR comment + deploy-event gating, warn-only by default
 
 ## Folder Structure
 
@@ -71,7 +74,7 @@ DevSecKit/
 ├── devseckit                              # scanner launcher wrapper
 ├── devsec                                 # legacy scanner launcher wrapper
 ├── devseckit.py                           # terminal scanner orchestrator
-├── product-page/
+├── product-page-devseckit/
 │   ├── index.html                         # static GitHub Pages demo site
 │   ├── style.css                          # demo styling
 │   ├── app.js                             # demo interactivity (no backend calls)
@@ -96,7 +99,15 @@ DevSecKit/
 │       └── unified-risk.schema.json
 ├── docs/
 │   ├── ARCHITECTURE.md
-│   └── API.md
+│   ├── API.md
+│   ├── INSTALLATION.md
+│   ├── CLI_REFERENCE.md
+│   ├── PLUGIN_SDK.md
+│   ├── SECURITY_MODEL.md
+│   ├── DEVELOPMENT.md
+│   ├── TESTING.md
+│   ├── ROADMAP.md
+│   └── PRODUCT_GUIDE.md
 ├── examples/
 │   └── node-plugin/
 │       ├── trivy-sca-plugin.js
@@ -191,27 +202,41 @@ Sample GitHub Actions workflow:
 
 - [.github/workflows/devsec-platform-ci.yml](.github/workflows/devsec-platform-ci.yml)
 
-It starts the API, executes a sample orchestrated scan, validates response shape, and uploads artifacts.
+It starts the API, executes a sample orchestrated scan, validates response shape,
+runs the severity gate (`scripts/ci_gate.py`, warn-only by default), comments the
+severity table on PRs (best-effort, same-repo only), runs a second deploy-event
+scan + gate on push to `main`, and uploads artifacts.
+
+GitHub Pages deploy workflow: [.github/workflows/pages-deploy.yml](.github/workflows/pages-deploy.yml)
+(see [docs/INSTALLATION.md](docs/INSTALLATION.md) for the required one-time
+Settings → Pages → Source → "GitHub Actions" step).
 
 ## Technical Blueprint
 
 1. Event arrives (`pr`, `deploy`, `runtime`)
 2. Orchestrator selects plugins with rule-based + AI augmentation
-3. Plugins produce normalized findings
-4. Risk engine correlates and scores into unified risks
-5. AI module generates context-aware remediation guidance
-6. Guardrails validate remediation and enforce RBAC
-7. Optional GitHub PR creation for auto-remediation
-8. Audit trail stored in `reports/audit/devsec_platform_audit_YYYYMMDD.log`
+3. Plugins produce normalized findings, tagged with OWASP Top10:2025 category where matchable
+4. Threat intel join (EPSS/CISA KEV) enriches findings with real exploitation signal
+5. Risk engine correlates and scores into unified risks
+6. AI module generates context-aware remediation guidance
+7. Guardrails validate remediation and enforce RBAC
+8. Optional real auto-patch + before/after re-scan verification, or GitHub PR creation, for auto-remediation
+9. Audit trail stored in `reports/audit/devsec_platform_audit_YYYYMMDD.log`
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/API.md](docs/API.md) · [docs/INSTALLATION.md](docs/INSTALLATION.md)
+- [docs/CLI_REFERENCE.md](docs/CLI_REFERENCE.md) · [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md) · [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md)
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) · [docs/TESTING.md](docs/TESTING.md) · [docs/ROADMAP.md](docs/ROADMAP.md) · [docs/PRODUCT_GUIDE.md](docs/PRODUCT_GUIDE.md)
 
 ## Demo Notes
 
-The GitHub Pages demo (`product-page/`) is a fully static site: plain HTML/CSS/vanilla JS,
+The GitHub Pages demo (`product-page-devseckit/`) is a fully static site: plain HTML/CSS/vanilla JS,
 no backend, no API keys, no network calls. It includes:
 
 - An interactive terminal simulating `devseckit` commands (`help`, `--version`,
   `scan`, `platform --event pr`, `plugins list`, `risk summary`, `report show`)
-  against fixed sample data in `product-page/fixtures.js`.
+  against fixed sample data in `product-page-devseckit/fixtures.js`.
 - A filterable sample findings explorer, a plugin ecosystem grid, the real
   risk-scoring formula with a worked example, a remediation workflow diagram,
   and a static API request/response playground.

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, asdict
 from datetime import datetime, timezone
 from typing import Any
@@ -14,6 +15,17 @@ PLUGIN_TYPES = {"sast", "sca", "secrets", "iac", "cspm", "easm", "dast", "iast"}
 EVENT_TYPES = {"pr", "deploy", "runtime"}
 SEVERITIES = {"CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO"}
 CONFIDENCE = {"HIGH", "MEDIUM", "LOW"}
+
+# Matches genuine CVE identifiers only. Tool output (esp. Trivy) sometimes
+# reports GHSA-/DLA-/distro-specific advisory IDs in the same field; those
+# must never be treated as a CVE or the EPSS/KEV threat-intel join would
+# silently look up the wrong (or nonexistent) record.
+CVE_PATTERN = re.compile(r"^CVE-\d{4}-\d{4,}$")
+
+# One of these, or None. None means "no automatic patch generator exists for
+# this finding type" -- the remediation plan stays a human-readable plan only
+# (this is the normal/default case for SAST, DAST, IAST, CSPM, and EASM).
+AUTO_PATCH_TYPES = {"sca_dependency_bump", "iac_boolean_flip", "secrets_env_substitution"}
 
 
 @dataclass
@@ -39,6 +51,7 @@ class Finding:
     remediation: str
     references: list[str] = field(default_factory=list)
     tags: dict[str, str] = field(default_factory=dict)
+    cve_id: str | None = None
 
 
 @dataclass
@@ -84,6 +97,9 @@ class UnifiedRisk:
     internet_exposed: bool
     correlated_findings: list[dict[str, Any]]
     recommendation: str
+    epss_max_score: float | None = None
+    kev_listed: bool = False
+    cve_ids: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -103,6 +119,7 @@ class RemediationPlan:
     patch_summary: str
     validation_steps: list[str]
     safe_to_auto_apply: bool = False
+    auto_patch_type: str | None = None
 
 
 @dataclass
@@ -115,6 +132,7 @@ class ScanResponse:
     ai_insights: list[dict[str, Any]]
     remediation_plans: list[dict[str, Any]]
     generated_at: str
+    sbom_paths: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

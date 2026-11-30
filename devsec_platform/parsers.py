@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from devsec_platform.schemas import Finding, normalize_confidence, normalize_severity
+from devsec_platform.schemas import CVE_PATTERN, Finding, normalize_confidence, normalize_severity
 
 
 def _safe_json(path: Path):
@@ -36,7 +36,15 @@ def parse_semgrep_report(path: Path) -> list[Finding]:
     return findings
 
 
-def parse_trivy_report(path: Path) -> list[Finding]:
+def parse_trivy_report(path: Path, scan_mode: str = "fs") -> list[Finding]:
+    """Parse a Trivy vulnerability report.
+
+    `scan_mode` distinguishes a filesystem/dependency scan ("fs", the
+    default) from a container image scan ("image") -- both are produced by
+    the same `trivy` binary via a different subcommand, and are modeled as
+    the same `plugin_type="sca"` with a distinguishing tag rather than a
+    separate plugin type.
+    """
     data = _safe_json(path) or {}
     findings: list[Finding] = []
     for result in data.get("Results", []) or []:
@@ -46,11 +54,15 @@ def parse_trivy_report(path: Path) -> list[Finding]:
             fixed = str(vuln.get("FixedVersion", "N/A"))
             pkg = str(vuln.get("PkgName", "package"))
             refs = [str(x) for x in (vuln.get("References", []) or [])[:5]]
+            vuln_id = str(vuln.get("VulnerabilityID", "trivy.vuln"))
+            # Trivy also reports GHSA-/DLA-/DSA- advisory ids in this same
+            # field -- only pass through genuine CVE ids for threat-intel joins.
+            cve_id = vuln_id if CVE_PATTERN.match(vuln_id) else None
             findings.append(
                 Finding(
                     plugin_type="sca",
                     tool="trivy",
-                    rule_id=str(vuln.get("VulnerabilityID", "trivy.vuln")),
+                    rule_id=vuln_id,
                     title=str(vuln.get("Title", f"Vulnerability in {pkg}")),
                     severity=normalize_severity(str(vuln.get("Severity", "MEDIUM"))),
                     confidence="HIGH",
@@ -59,6 +71,13 @@ def parse_trivy_report(path: Path) -> list[Finding]:
                     evidence=f"{pkg} {installed} (fixed: {fixed})",
                     remediation="Upgrade to fixed version and verify transitive dependency path.",
                     references=refs,
+                    tags={
+                        "package": pkg,
+                        "installed_version": installed,
+                        "fixed_version": fixed,
+                        "scan_mode": scan_mode,
+                    },
+                    cve_id=cve_id,
                 )
             )
     return findings

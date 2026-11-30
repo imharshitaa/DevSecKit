@@ -20,8 +20,12 @@ const PLUGIN_LIST_FIXTURE = [
   { type: "dast", tool: "owasp-zap", status: "implemented" },
   { type: "iast", tool: "iast-lite", status: "implemented" },
   { type: "cspm", tool: "cloud-cspm", status: "placeholder" },
-  { type: "easm", tool: "attack-surface-monitor", status: "placeholder" },
+  { type: "easm", tool: "attack-surface-monitor", status: "implemented-scoped" },
 ];
+
+// SBOM generation (CycloneDX / SPDX) is implemented via Trivy's native
+// --format flags against the scanned filesystem or container image.
+const SBOM_FORMATS_FIXTURE = ["cyclonedx", "spdx-json"];
 
 // Illustrative sample scan output for the `devseckit scan` terminal command.
 // Labeled as a fixture — this text is not produced by executing a real scan.

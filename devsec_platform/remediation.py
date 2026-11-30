@@ -4,7 +4,27 @@ from dataclasses import dataclass
 import os
 import subprocess
 
+from devsec_platform.autopatch import IAC_BOOLEAN_FLIPS
 from devsec_platform.schemas import AIInsight, RemediationPlan, UnifiedRisk
+
+
+def _detect_auto_patch_type(risk: UnifiedRisk) -> str | None:
+    """Best-effort, conservative classification -- only returns a real
+    auto-patch category when the correlated findings actually carry the
+    metadata that category's patch generator needs. Everything else
+    (including SAST/DAST/IAST/CSPM/EASM) stays plan-only (None)."""
+    for f in risk.correlated_findings:
+        if f.get("plugin_type") == "sca":
+            tags = f.get("tags") or {}
+            if tags.get("package") and tags.get("fixed_version") not in (None, "", "N/A"):
+                return "sca_dependency_bump"
+    for f in risk.correlated_findings:
+        if f.get("plugin_type") == "iac" and f.get("rule_id") in IAC_BOOLEAN_FLIPS:
+            return "iac_boolean_flip"
+    for f in risk.correlated_findings:
+        if f.get("plugin_type") == "secrets" and f.get("evidence") and f.get("line"):
+            return "secrets_env_substitution"
+    return None
 
 
 @dataclass
@@ -55,6 +75,7 @@ class AutoRemediationEngine:
                         "Require code review approval",
                     ],
                     safe_to_auto_apply=risk.severity in {"MEDIUM"},
+                    auto_patch_type=_detect_auto_patch_type(risk),
                 )
             )
         return plans

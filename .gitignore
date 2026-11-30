@@ -9,6 +9,7 @@ __pycache__/
 reports/*
 !reports/.gitkeep
 !reports/audit/
+reports/audit/*
 !reports/audit/.gitkeep
 
 # Temporary scanner cache

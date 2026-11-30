@@ -93,17 +93,66 @@ Audit log file:
 
 - `reports/audit/devsec_platform_audit_YYYYMMDD.log`
 
-## 7) Blueprint
+## 7) Threat intelligence (EPSS / CISA KEV)
+
+[devsec_platform/threat_intel.py](../devsec_platform/threat_intel.py) fetches
+live EPSS scores (api.first.org) and the CISA Known Exploited Vulnerabilities
+feed, each with a local JSON cache (`reports/.cache/`) and TTL
+(`DEVSEC_EPSS_TTL_HOURS`, `DEVSEC_KEV_TTL_HOURS`). On network failure it falls
+back to whatever cache exists; CVEs with no cached data are simply omitted
+(never a synthesized score). `DEVSEC_THREAT_INTEL_OFFLINE=1` skips the network
+call entirely. `UnifiedRisk.epss_max_score`/`kev_listed` feed into the
+composite score via `KEV_BOOST`/`EPSS_WEIGHT` in `risk_engine.py`.
+
+## 8) SBOM generation
+
+[devsec_platform/sbom.py](../devsec_platform/sbom.py) runs Trivy's native
+`--format cyclonedx`/`--format spdx-json` against the scanned filesystem (and
+optionally a `container_image`), opt-in via `context.generate_sbom`. Output
+paths land in `ScanResponse.sbom_paths`; failures report a clear reason, never
+a fabricated empty success.
+
+## 9) EASM (real, scope-limited)
+
+[devsec_platform/plugins/easm_checks.py](../devsec_platform/plugins/easm_checks.py)
+runs four passive, pure-stdlib checks (DNS resolution, TLS certificate
+inspection, a curated port-connect probe, HTTP security-header check) against
+domains the caller explicitly supplies via `context.easm_domains` or
+`target.runtime_url` — never derived from `repo_url`, capped at
+`DEVSEC_EASM_MAX_DOMAINS`. See [SECURITY_MODEL.md](SECURITY_MODEL.md) for the
+authorization boundary.
+
+## 10) Auto-remediation + verification
+
+[devsec_platform/autopatch.py](../devsec_platform/autopatch.py) generates real
+file patches for three narrow categories (SCA dependency bump, IaC boolean
+flip, secrets→env-var substitution); everything else stays plan-only.
+[devsec_platform/verification.py](../devsec_platform/verification.py)
+genuinely re-invokes the real plugin against the patched copy and diffs
+rule_id sets. `Orchestrator.apply_and_verify_remediation` wires both together,
+defaulting to a temporary copy of the repo (never the caller's working tree)
+unless `apply_in_place=True`. Exposed via
+`POST /api/v1/remediations/apply-and-verify`.
+
+## 11) CI/CD gate
+
+[scripts/ci_gate.py](../scripts/ci_gate.py) is a stdlib-only severity gate
+used by [.github/workflows/devsec-platform-ci.yml](../.github/workflows/devsec-platform-ci.yml)
+on every PR and push to `main`, plus a second `deploy`-event scan on push.
+Warn-only by default (`DEVSEC_CI_ENFORCE=0`).
+
+## 12) Blueprint
 
 ```text
 Event (PR/Deploy/Runtime)
   -> Orchestrator (rule + AI selection)
   -> Plugin execution (SAST/SCA/Secrets/IaC/CSPM/EASM/DAST/IAST)
-  -> Normalized Findings
+  -> Normalized Findings (+ OWASP Top10:2025 keyword tags)
+  -> Threat intel join (EPSS/KEV)
   -> Risk Correlation Engine
   -> AI Insight Engine
-  -> Remediation Planner
+  -> Remediation Planner (+ auto_patch_type classification)
   -> Guardrail Validation + RBAC
-  -> Optional GitHub PR flow
-  -> REST response + audit trail
+  -> Optional auto-patch + re-scan verification, or GitHub PR flow
+  -> REST response + audit trail + optional SBOM
 ```

@@ -41,12 +41,18 @@ class ValidationEngine:
             return GuardrailResult(False, "protected filesystem path in remediation plan")
         if any(path.startswith("http://") or path.startswith("https://") or path.startswith("cloud://") for path in files_to_change):
             return GuardrailResult(False, "non-repository target path detected")
-        blocked_segments = [".github/workflows", ".git/", ".ssh/", "id_rsa", "secrets", ".env", "credentials", "kubeconfig"]
+        blocked_segments = [".github/workflows", ".git/", ".ssh/", "id_rsa", "secrets", "credentials", "kubeconfig"]
         for path in files_to_change:
             norm = path.replace("\\", "/").lower()
             if any(seg in norm for seg in blocked_segments):
                 return GuardrailResult(False, f"privilege-sensitive path blocked: {path}")
-        allowed_suffixes = (".py", ".js", ".ts", ".tsx", ".java", ".go", ".rb", ".php", ".tf", ".yaml", ".yml", ".json", ".xml", ".toml", ".ini", ".cfg", ".md")
+            # Block real env files (.env, .env.local, .env.production, ...)
+            # but allow .env.example -- it holds no secrets by convention and
+            # is exactly what the secrets-remediation auto-patch needs to write.
+            filename = Path(path).name.lower()
+            if filename != ".env.example" and (filename == ".env" or filename.startswith(".env.")):
+                return GuardrailResult(False, f"privilege-sensitive path blocked: {path}")
+        allowed_suffixes = (".py", ".js", ".ts", ".tsx", ".java", ".go", ".rb", ".php", ".tf", ".yaml", ".yml", ".json", ".xml", ".toml", ".ini", ".cfg", ".md", ".txt", ".env.example")
         if any("." in path and not path.endswith(allowed_suffixes) for path in files_to_change):
             return GuardrailResult(False, "disallowed file type in remediation plan")
         if len((patch_summary or "").strip()) < 20:

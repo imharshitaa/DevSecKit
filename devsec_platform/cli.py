@@ -77,6 +77,12 @@ def print_final_report(response: dict) -> None:
 
     print_summary(response)
 
+    sbom_paths = response.get("sbom_paths") or {}
+    if sbom_paths:
+        print(c("\nSBOM Reports", Color.MAGENTA + Color.BOLD))
+        for key, value in sbom_paths.items():
+            print(f"{key}: {value}")
+
     if not risks:
         print(c("\nNo risks detected.", Color.GREEN))
         return
@@ -133,6 +139,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--internet-exposed", action="store_true")
     p.add_argument("--data-classification", default="internal")
     p.add_argument("--known-exploits", action="store_true")
+    p.add_argument("--container-image", default="", help="Container image ref to scan with Trivy (e.g. alpine:3.19)")
+    p.add_argument("--sbom", action="store_true", help="Also generate CycloneDX + SPDX SBOM reports")
     p.add_argument("--plugins", default="", help="Comma-separated plugin types")
     p.add_argument("--json", action="store_true", help="Also print full JSON")
     return p
@@ -149,6 +157,17 @@ def main() -> int:
 
     requested_plugins = [x.strip() for x in args.plugins.split(",") if x.strip()] or None
 
+    context = {
+        "business_service": args.business_service,
+        "internet_exposed": args.internet_exposed,
+        "data_classification": args.data_classification,
+        "known_exploits": args.known_exploits,
+    }
+    if args.container_image:
+        context["container_image"] = args.container_image
+    if args.sbom:
+        context["generate_sbom"] = True
+
     req = ScanRequest(
         event_type=args.event,
         target=ScanTarget(
@@ -157,12 +176,7 @@ def main() -> int:
             runtime_url=args.runtime_url or None,
         ),
         requested_plugins=requested_plugins,
-        context={
-            "business_service": args.business_service,
-            "internet_exposed": args.internet_exposed,
-            "data_classification": args.data_classification,
-            "known_exploits": args.known_exploits,
-        },
+        context=context,
         roles=["security_engineer"],
         actor="terminal-user",
     )
@@ -178,6 +192,7 @@ def main() -> int:
         "ai_insights": response.ai_insights,
         "remediation_plans": response.remediation_plans,
         "generated_at": response.generated_at,
+        "sbom_paths": response.sbom_paths,
     }
 
     print(c("\nDevSecKit Platform Terminal Report", Color.BOLD + Color.CYAN))

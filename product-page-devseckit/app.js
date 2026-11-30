@@ -7,6 +7,27 @@
   "use strict";
 
   /* ---------------------------------------------------------------- *
+   * Mobile nav toggle
+   * ---------------------------------------------------------------- */
+
+  var navToggle = document.querySelector(".nav-toggle");
+  var mainNav = document.getElementById("main-nav");
+
+  if (navToggle && mainNav) {
+    navToggle.addEventListener("click", function () {
+      var isOpen = mainNav.classList.toggle("is-open");
+      navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+
+    mainNav.addEventListener("click", function (event) {
+      if (event.target.tagName === "A") {
+        mainNav.classList.remove("is-open");
+        navToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------------- *
    * Terminal
    * ---------------------------------------------------------------- */
 
@@ -276,9 +297,15 @@
       var p = document.createElement("p");
       p.textContent = plugin.tool;
 
+      var statusLabels = {
+        "implemented": "Implemented",
+        "implemented-scoped": "Implemented (scope-limited)",
+        "placeholder": "Placeholder",
+      };
+
       var statusSpan = document.createElement("span");
       statusSpan.className = "plugin-status " + plugin.status;
-      statusSpan.textContent = plugin.status === "implemented" ? "Implemented" : "Placeholder";
+      statusSpan.textContent = statusLabels[plugin.status] || "Placeholder";
 
       card.appendChild(h4);
       card.appendChild(p);

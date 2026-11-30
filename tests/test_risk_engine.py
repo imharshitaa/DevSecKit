@@ -78,6 +78,52 @@ class RiskEngineTests(unittest.TestCase):
         correlated_files = {f["file_path"] for f in sqli_risk.correlated_findings}
         self.assertEqual(correlated_files, {"app.py", "other.py"})
 
+    def _sca_finding(self, cve_id: str) -> Finding:
+        return Finding(
+            plugin_type="sca",
+            tool="trivy",
+            rule_id=cve_id,
+            title="Vulnerable dependency",
+            severity="MEDIUM",
+            confidence="HIGH",
+            file_path="requirements.txt",
+            line=None,
+            evidence="pkg 1.0.0",
+            remediation="Upgrade",
+            cve_id=cve_id,
+        )
+
+    def test_kev_listing_boosts_exploitability_above_manual_flag(self) -> None:
+        finding = self._sca_finding("CVE-2021-44228")
+
+        manual_only = correlate_findings([finding], {"known_exploits": True})
+        kev_listed = correlate_findings(
+            [finding], {}, threat_intel={"epss": {}, "kev": {"CVE-2021-44228"}}
+        )
+
+        self.assertGreater(kev_listed[0].exploitability_score, manual_only[0].exploitability_score)
+        self.assertTrue(kev_listed[0].kev_listed)
+        self.assertEqual(kev_listed[0].cve_ids, ["CVE-2021-44228"])
+
+    def test_epss_present_without_kev_increases_exploitability_but_not_kev_listed(self) -> None:
+        finding = self._sca_finding("CVE-2024-00001")
+        baseline = correlate_findings([finding], {})
+        with_epss = correlate_findings(
+            [finding],
+            {},
+            threat_intel={"epss": {"CVE-2024-00001": {"epss": 0.9, "percentile": 0.95}}, "kev": set()},
+        )
+
+        self.assertGreater(with_epss[0].exploitability_score, baseline[0].exploitability_score)
+        self.assertFalse(with_epss[0].kev_listed)
+        self.assertAlmostEqual(with_epss[0].epss_max_score, 0.9)
+
+    def test_no_threat_intel_defaults_to_none_and_false(self) -> None:
+        finding = self._sca_finding("CVE-2024-00002")
+        risks = correlate_findings([finding], {})
+        self.assertIsNone(risks[0].epss_max_score)
+        self.assertFalse(risks[0].kev_listed)
+
 
 if __name__ == "__main__":
     unittest.main()

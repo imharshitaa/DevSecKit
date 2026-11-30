@@ -91,6 +91,35 @@ code {
   font-size: 0.92rem;
 }
 .main-nav a:hover { color: var(--text); }
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.nav-toggle {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 36px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+}
+.nav-toggle-bars,
+.nav-toggle-bars::before,
+.nav-toggle-bars::after {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 2px;
+  background: var(--text);
+  position: relative;
+}
+.nav-toggle-bars::before { position: absolute; top: -6px; }
+.nav-toggle-bars::after { position: absolute; top: 6px; }
 .nav-cta {
   color: var(--text);
   border: 1px solid var(--border);
@@ -361,6 +390,7 @@ code {
   border-radius: 999px;
 }
 .plugin-status.implemented { background: rgba(63,182,138,0.16); color: var(--accent); }
+.plugin-status.implemented-scoped { background: rgba(215,194,58,0.16); color: var(--medium); }
 .plugin-status.placeholder { background: rgba(139,149,168,0.16); color: var(--text-dim); }
 
 /* Risk engine */
@@ -515,5 +545,19 @@ code {
 
 @media (max-width: 860px) {
   .hero-grid { grid-template-columns: 1fr; }
-  .main-nav { display: none; }
+  .nav-toggle { display: flex; }
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 24px 16px;
+    background: var(--bg-alt);
+    border-bottom: 1px solid var(--border);
+  }
+  .main-nav.is-open { display: flex; }
+  .main-nav a { padding: 8px 0; border-bottom: 1px solid var(--border); }
 }

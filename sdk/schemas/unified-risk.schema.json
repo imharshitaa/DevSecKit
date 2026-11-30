@@ -35,12 +35,22 @@
           "tool": {"type": "string"},
           "file_path": {"type": "string"},
           "line": {"type": ["integer", "null"]},
-          "severity": {"type": "string"}
+          "severity": {"type": "string"},
+          "rule_id": {"type": "string"},
+          "evidence": {"type": "string"},
+          "tags": {"type": "object", "additionalProperties": {"type": "string"}},
+          "cve_id": {"type": ["string", "null"]}
         },
         "required": ["plugin_type", "tool", "file_path", "severity"]
       }
     },
-    "recommendation": {"type": "string"}
+    "recommendation": {"type": "string"},
+    "epss_max_score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "kev_listed": {"type": "boolean"},
+    "cve_ids": {
+      "type": "array",
+      "items": {"type": "string"}
+    }
   },
   "additionalProperties": false
 }

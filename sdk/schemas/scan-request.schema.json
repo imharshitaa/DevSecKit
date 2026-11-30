@@ -39,6 +39,19 @@
         "changed_files": {
           "type": "array",
           "items": {"type": "string"}
+        },
+        "container_image": {
+          "type": "string",
+          "description": "Caller-supplied image reference (e.g. 'alpine:3.19'). Never derived automatically -- when set, the SCA plugin additionally runs 'trivy image' against this exact reference."
+        },
+        "generate_sbom": {
+          "type": "boolean",
+          "description": "When true, also generates CycloneDX and SPDX SBOM reports for the scan target (and container_image, if set)."
+        },
+        "easm_domains": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Caller-supplied domains for the EASM plugin's passive checks (DNS, TLS cert, curated port probe, HTTP security headers). Never derived from repo_url or crawled -- explicit opt-in only. Capped at DEVSEC_EASM_MAX_DOMAINS (default 5)."
         }
       },
       "additionalProperties": true
