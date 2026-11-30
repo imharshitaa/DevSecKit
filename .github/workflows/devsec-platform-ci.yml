@@ -32,7 +32,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: "pip"
 
       - name: Cache Scanner Databases
         uses: actions/cache@v4
@@ -56,6 +55,7 @@ jobs:
       - name: Run orchestrator API smoke check
         env:
           DEVSEC_API_TOKEN: ci-token
+          DEVSEC_API_ALLOW_LOCAL_PATHS: "1"
         run: |
           python -m devsec_platform.api > api.log 2>&1 &
           API_PID=$!
@@ -101,6 +101,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           DEVSEC_API_TOKEN: ci-token
+          DEVSEC_API_ALLOW_LOCAL_PATHS: "1"
         run: |
           python -m devsec_platform.api > deploy-api.log 2>&1 &
           API_PID=$!
