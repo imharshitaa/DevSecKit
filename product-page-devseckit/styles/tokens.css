@@ -1,0 +1,71 @@
+/*
+ * Design tokens for the DevSecKit enterprise security platform UI.
+ * Dark navy/charcoal surfaces with cyan / electric-blue / teal accents.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-canvas: #090c13;
+  --bg-sidebar: #0b0f18;
+  --bg-topbar: #0d1119;
+  --bg-panel: #10141f;
+  --bg-panel-alt: #141926;
+  --bg-elevated: #171d2c;
+  --bg-hover: #1b2234;
+  --bg-input: #0d121d;
+
+  /* Borders */
+  --border: #1e2534;
+  --border-strong: #2a3348;
+  --border-focus: #2dd4bf;
+
+  /* Text */
+  --text-primary: #e8edf7;
+  --text-secondary: #a3aec4;
+  --text-dim: #6c7690;
+  --text-faint: #4b5468;
+
+  /* Accents */
+  --accent-cyan: #22d3ee;
+  --accent-cyan-dim: rgba(34, 211, 238, 0.14);
+  --accent-blue: #4f8bff;
+  --accent-blue-dim: rgba(79, 139, 255, 0.14);
+  --accent-teal: #2dd4bf;
+  --accent-teal-dim: rgba(45, 212, 191, 0.14);
+  --accent-gradient: linear-gradient(135deg, #22d3ee 0%, #4f8bff 55%, #2dd4bf 100%);
+
+  /* Severity */
+  --sev-critical: #fb3b5a;
+  --sev-critical-dim: rgba(251, 59, 90, 0.15);
+  --sev-high: #ff9142;
+  --sev-high-dim: rgba(255, 145, 66, 0.15);
+  --sev-medium: #f6c344;
+  --sev-medium-dim: rgba(246, 195, 68, 0.15);
+  --sev-low: #4f8bff;
+  --sev-low-dim: rgba(79, 139, 255, 0.15);
+  --sev-info: #7b87a3;
+  --sev-info-dim: rgba(123, 135, 163, 0.15);
+
+  /* Status */
+  --status-success: #2fd480;
+  --status-success-dim: rgba(47, 212, 128, 0.14);
+  --status-warning: #f6c344;
+  --status-warning-dim: rgba(246, 195, 68, 0.14);
+  --status-danger: #fb3b5a;
+  --status-danger-dim: rgba(251, 59, 90, 0.14);
+  --status-neutral: #7b87a3;
+  --status-neutral-dim: rgba(123, 135, 163, 0.14);
+
+  /* Typography */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "SFMono-Regular", "JetBrains Mono", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Scale */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.02) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+  --sidebar-w: 236px;
+  --topbar-h: 56px;
+}

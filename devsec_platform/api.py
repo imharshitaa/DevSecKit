@@ -29,11 +29,28 @@ def is_authorized(headers: dict, expected_token: str) -> bool:
 class DevSecAPIHandler(BaseHTTPRequestHandler):
     orchestrator = Orchestrator()
 
+    def _cors_headers(self) -> None:
+        # Allows the static frontend (product-page-devseckit, served from a
+        # different origin — file://, GitHub Pages, or a local dev server) to
+        # call this API directly in Connected Mode. Read-only/opt-in nature of
+        # every endpoint (auth required, RBAC-gated writes) makes a permissive
+        # origin acceptable here; this adds headers only, no behavior change.
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-API-Key")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self.send_response(204)
+        self._cors_headers()
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _json(self, status: int, payload: dict) -> None:
         body = json.dumps(payload, indent=2).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self._cors_headers()
         self.end_headers()
         self.wfile.write(body)
 

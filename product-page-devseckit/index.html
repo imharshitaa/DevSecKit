@@ -3,390 +3,52 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DevSecKit — DevSecOps Scanner CLI &amp; Security Platform</title>
-<meta name="description" content="DevSecKit is a terminal-first DevSecOps toolkit: a scanner CLI plus an extensible security platform with a plugin SDK, risk engine, AI-assisted insights, and remediation workflow." />
+<title>DevSecKit — Security Command Center</title>
+<meta name="description" content="DevSecKit security platform: unified findings, risk intelligence, CI/CD pipeline monitoring, remediation workflows, and reporting across your repositories." />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="styles/app.css" />
 </head>
 <body>
 
-<a class="skip-link" href="#main-content">Skip to content</a>
-
-<!-- 1. Product header -->
-<header class="site-header">
-  <div class="wrap header-row">
-    <a class="brand" href="#top">
-      <img src="favicon.svg" alt="" width="20" height="20" />
-      <span>DevSecKit</span>
+<div id="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#/overview">
+      <span class="brand-mark">DK</span>
+      <span>
+        <span class="brand-name">DevSecKit</span>
+        <span class="brand-sub">Security Platform</span>
+      </span>
     </a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
-      <span class="sr-only">Menu</span>
-      <span class="nav-toggle-bars" aria-hidden="true"></span>
-    </button>
-    <nav class="main-nav" id="main-nav" aria-label="Primary">
-      <a href="#terminal">Terminal</a>
-      <a href="#findings">Sample Findings</a>
-      <a href="#architecture">Architecture</a>
-      <a href="#plugins">Plugins</a>
-      <a href="#risk-engine">Risk Engine</a>
-      <a href="#remediation">Remediation</a>
-      <a href="#cicd">CI/CD Gate</a>
-      <a href="#quickstart">Quick Start</a>
-      <a href="#api-playground">API</a>
-      <a href="#docs">Docs</a>
-    </nav>
-    <a class="nav-cta" href="https://github.com/imharshitaa/DevSecKit" target="_blank" rel="noopener">View source</a>
-  </div>
-</header>
-
-<main id="main-content">
-
-<!-- 2. Hero -->
-<section id="top" class="hero">
-  <div class="wrap hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow">Terminal-first DevSecOps toolkit</p>
-      <h1>Scan repositories. Correlate risk. Plan remediation.</h1>
-      <p class="hero-lede">
-        DevSecKit pairs a practical scanner CLI with an extensible security
-        platform: a plugin SDK, an event-aware orchestrator, a documented risk
-        scoring formula, and a remediation workflow with guardrails and RBAC.
-        Stdlib-only Python — no runtime dependencies to install.
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#terminal">Try the interactive terminal</a>
-        <a class="btn btn-secondary" href="https://github.com/imharshitaa/DevSecKit" target="_blank" rel="noopener">View source on GitHub</a>
-      </div>
-      <p class="hero-note">This page is a static demo. It does not run real scans — see <a href="#quickstart">Quick Start</a> to run DevSecKit locally.</p>
+    <nav class="nav" id="nav" aria-label="Primary"></nav>
+    <div class="nav-footer">
+      <div class="muted" style="font-size:11px;">v1.0.0 · stdlib-only</div>
     </div>
-    <div class="hero-panel" aria-hidden="true">
-      <div class="panel-chrome">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span class="panel-title">devseckit.py — scan summary</span>
-      </div>
-      <pre class="panel-body">$ run devseckit
-Target: sample-target (illustrative fixture)
-Selected scans: sast, sca, secrets, iac
+  </aside>
 
-=== Findings Summary ===
-<span class="sev-critical">CRITICAL: 2</span>
-<span class="sev-high">HIGH: 2</span>
-<span class="sev-medium">MEDIUM: 4</span>
-
-Report written: reports/scan_report.json</pre>
-    </div>
-  </div>
-</section>
-
-<!-- 3. Interactive terminal -->
-<section id="terminal" class="section">
-  <div class="wrap">
-    <h2>Interactive command terminal</h2>
-    <p class="section-lede">
-      A browser-only simulation of the DevSecKit command surface. It does not
-      connect to a server or execute real scans.
-    </p>
-    <p class="notice" role="note">
-      Interactive browser demo — simulated output. Run DevSecKit locally for real repository scanning.
-    </p>
-
-    <div class="example-commands" role="group" aria-label="Insert example command">
-      <button type="button" class="chip" data-cmd="help">help</button>
-      <button type="button" class="chip" data-cmd="devseckit --version">devseckit --version</button>
-      <button type="button" class="chip" data-cmd="devseckit scan">devseckit scan</button>
-      <button type="button" class="chip" data-cmd="devseckit platform --event pr">devseckit platform --event pr</button>
-      <button type="button" class="chip" data-cmd="plugins list">plugins list</button>
-      <button type="button" class="chip" data-cmd="risk summary">risk summary</button>
-      <button type="button" class="chip" data-cmd="report show">report show</button>
-      <button type="button" class="chip" data-cmd="clear">clear</button>
-    </div>
-
-    <div class="terminal" id="terminal-window">
-      <div class="panel-chrome">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span class="panel-title">devseckit — simulated session</span>
-      </div>
-      <div class="terminal-log" id="terminal-log" role="log" aria-live="polite"></div>
-      <form id="terminal-form" class="terminal-input-row">
-        <span class="prompt-caret">$</span>
-        <input
-          id="terminal-input"
-          type="text"
-          autocomplete="off"
-          autocapitalize="off"
-          spellcheck="false"
-          placeholder="type a command, or press ↑ for history — try: help"
-          aria-label="Terminal command input"
-        />
-      </form>
-    </div>
-  </div>
-</section>
-
-<!-- 4. Sample scan results explorer -->
-<section id="findings" class="section section-alt">
-  <div class="wrap">
-    <h2>Sample security findings</h2>
-    <p class="section-lede">
-      Illustrative sample data, not live scan results. Shapes match the real
-      <code>Finding</code> schema produced by DevSecKit's plugins.
-    </p>
-    <p class="notice" role="note">ILLUSTRATIVE SAMPLE DATA — NOT A LIVE SCAN</p>
-
-    <div class="filters" role="group" aria-label="Filter sample findings">
-      <label>
-        Severity
-        <select id="filter-severity">
-          <option value="">All</option>
-          <option value="CRITICAL">Critical</option>
-          <option value="HIGH">High</option>
-          <option value="MEDIUM">Medium</option>
-        </select>
-      </label>
-      <label>
-        Category
-        <select id="filter-category">
-          <option value="">All</option>
-          <option value="sast">SAST</option>
-          <option value="sca">SCA</option>
-          <option value="secrets">Secrets</option>
-          <option value="iac">IaC</option>
-        </select>
-      </label>
-      <label>
-        Status
-        <select id="filter-status">
-          <option value="">All</option>
-          <option value="open">Open</option>
-          <option value="acknowledged">Acknowledged</option>
-          <option value="resolved">Resolved</option>
-        </select>
-      </label>
-    </div>
-
-    <ul class="findings-list" id="findings-list" aria-label="Sample findings"></ul>
-  </div>
-</section>
-
-<!-- 5. Architecture flow diagram -->
-<section id="architecture" class="section">
-  <div class="wrap">
-    <h2>Platform architecture</h2>
-    <p class="section-lede">
-      Every stage below corresponds to a real module in <code>devsec_platform/</code>.
-    </p>
-    <ol class="flow-diagram">
-      <li><strong>Event</strong><span>pr / deploy / runtime</span></li>
-      <li><strong>Orchestrator</strong><span>orchestrator.py — RBAC check, plugin selection</span></li>
-      <li><strong>Plugin Registry</strong><span>plugins/registry.py</span></li>
-      <li><strong>Scanner Adapters</strong><span>plugins/builtin.py — semgrep, trivy, gitleaks, trufflehog, checkov, zap, iast-lite</span></li>
-      <li><strong>Normalized Findings</strong><span>schemas.py — Finding dataclass</span></li>
-      <li><strong>Risk Engine</strong><span>risk_engine.py — correlate_findings()</span></li>
-      <li><strong>AI Insights</strong><span>ai_module.py — analyze_risks()</span></li>
-      <li><strong>Remediation Planning</strong><span>remediation.py — AutoRemediationEngine, guardrails.py validation</span></li>
-      <li><strong>Audit Trail</strong><span>audit.py — reports/audit/devsec_platform_audit_YYYYMMDD.log</span></li>
-    </ol>
-  </div>
-</section>
-
-<!-- 6. Plugin ecosystem -->
-<section id="plugins" class="section section-alt">
-  <div class="wrap">
-    <h2>Plugin ecosystem</h2>
-    <p class="section-lede">Eight plugin types are defined in the SDK contract. Seven run real scans (EASM is passive and scope-limited to explicitly authorized domains); CSPM remains an honest stub pending cloud credentials.</p>
-    <div class="plugin-grid" id="plugin-grid"></div>
-  </div>
-</section>
-
-<!-- 7. Risk engine explanation -->
-<section id="risk-engine" class="section">
-  <div class="wrap">
-    <h2>Risk scoring</h2>
-    <p class="section-lede">Deterministic, documented formula from <code>risk_engine.py</code> — no opaque ML scoring.</p>
-    <div class="risk-formula">
-      <pre>exploitability = min(10, max_severity_weight × 0.9 + 1.2 if known_exploits)
-exposure       = min(10, 4.0 + distinct_plugin_types × 2.0 + 1.2 if internet_exposed)
-business_impact= min(10, max_severity_weight × 0.7 + 1.2 × finding_count + 1.0 if sensitive_data)
-
-composite = exploitability × 0.4 + exposure × 0.25 + business_impact × 0.35
-
-severity:  composite ≥ 8.5 → CRITICAL · ≥ 7.0 → HIGH · ≥ 4.5 → MEDIUM · else LOW</pre>
-    </div>
-    <h3>Worked example</h3>
-    <div class="risk-example" id="risk-example"></div>
-  </div>
-</section>
-
-<!-- 8. Remediation workflow -->
-<section id="remediation" class="section section-alt">
-  <div class="wrap">
-    <h2>Remediation workflow</h2>
-    <p class="section-lede">From correlated risk to pull request — each stage below is labeled by what actually runs today.</p>
-    <ol class="workflow-diagram">
-      <li class="stage-implemented">
-        <strong>1. Risk correlated</strong>
-        <span class="stage-tag">implemented</span>
-        <p>Findings sharing a <code>rule_id</code> are grouped into one <code>UnifiedRisk</code>.</p>
-      </li>
-      <li class="stage-implemented">
-        <strong>2. Fix guidance generated</strong>
-        <span class="stage-tag">implemented</span>
-        <p>Deterministic heuristics in <code>ai_module.py</code> — labeled as suggestions, never as confirmed facts.</p>
-      </li>
-      <li class="stage-implemented">
-        <strong>3. Remediation plan drafted</strong>
-        <span class="stage-tag">implemented</span>
-        <p>Target files, patch summary, and validation steps assembled in <code>remediation.py</code>.</p>
-      </li>
-      <li class="stage-implemented">
-        <strong>4. Guardrail validation</strong>
-        <span class="stage-tag">implemented</span>
-        <p>Blocked paths (<code>.github/workflows</code>, <code>.env</code>, secrets, etc.), file-type allowlist, and repo-root containment checks in <code>guardrails.py</code>.</p>
-      </li>
-      <li class="stage-implemented">
-        <strong>5. Dry-run preview</strong>
-        <span class="stage-tag">implemented</span>
-        <p><code>POST /api/v1/remediations/preview</code> returns a preview PR URL/branch without creating anything.</p>
-      </li>
-      <li class="stage-implemented">
-        <strong>6. Auto-patch + before/after verification</strong>
-        <span class="stage-tag">implemented (scoped)</span>
-        <p>For three categories only — SCA dependency bump, a 5-entry IaC boolean-flip table, and secrets→env-var substitution — <code>autopatch.py</code> mutates a temporary copy of the repo and <code>verification.py</code> genuinely re-runs the real scanner to report resolved / still-present / newly-introduced rule IDs. SAST/DAST/IAST/CSPM/EASM stay plan-only.</p>
-      </li>
-      <li class="stage-config">
-        <strong>7. Real PR creation</strong>
-        <span class="stage-tag">requires configuration</span>
-        <p>Only runs with <code>GITHUB_TOKEN</code> set, <code>remediate:apply</code> RBAC permission, and <code>safe_to_auto_apply</code> (MEDIUM severity only); otherwise it reports back without creating a PR.</p>
-      </li>
-    </ol>
-  </div>
-</section>
-
-<!-- 8b. CI/CD security gate -->
-<section id="cicd" class="section">
-  <div class="wrap">
-    <h2>CI/CD security gate</h2>
-    <p class="section-lede">A stdlib-only severity gate (<code>scripts/ci_gate.py</code>) runs in <code>devsec-platform-ci.yml</code> on every pull request and push to <code>main</code>.</p>
-    <ul>
-      <li>Counts findings by severity from the real scan output and posts a markdown table as a PR comment (same-repo PRs only — fork PRs under the default token keep the severity check but skip the comment).</li>
-      <li><code>DEVSEC_CI_ENFORCE=0</code> by default (warn-only rollout); flip to <code>1</code> once a baseline run confirms no pre-existing HIGH/CRITICAL findings would immediately fail the build.</li>
-      <li>A second scan with <code>event_type=deploy</code> runs the same gate on every push to <code>main</code>.</li>
-    </ul>
-  </div>
-</section>
-
-<!-- 9. Developer quick start -->
-<section id="quickstart" class="section">
-  <div class="wrap">
-    <h2>Quick start</h2>
-    <p class="section-lede">Exact commands from the repository README.</p>
-
-    <div class="code-block" data-copy>
-      <div class="code-block-head"><span>Clone the repository</span><button class="copy-btn" type="button">Copy</button></div>
-      <pre>git clone https://github.com/imharshitaa/DevSecKit.git
-cd DevSecKit
-chmod +x run devseckit</pre>
-    </div>
-
-    <div class="code-block" data-copy>
-      <div class="code-block-head"><span>Add to PATH (zsh / bash)</span><button class="copy-btn" type="button">Copy</button></div>
-      <pre>export PATH="$PWD:$PATH"</pre>
-    </div>
-
-    <div class="code-block" data-copy>
-      <div class="code-block-head"><span>Add to PATH (fish)</span><button class="copy-btn" type="button">Copy</button></div>
-      <pre>set -gx PATH (pwd) $PATH</pre>
-    </div>
-
-    <div class="code-block" data-copy>
-      <div class="code-block-head"><span>Run the scanner CLI</span><button class="copy-btn" type="button">Copy</button></div>
-      <pre>run devseckit</pre>
-    </div>
-
-    <div class="code-block" data-copy>
-      <div class="code-block-head"><span>Launch the platform API</span><button class="copy-btn" type="button">Copy</button></div>
-      <pre>export DEVSEC_API_TOKEN='change-me'
-python3 -m devsec_platform.api</pre>
-    </div>
-
-    <p class="hint">
-      <code>DEVSEC_API_TOKEN</code> is required for every <code>/api/*</code> request
-      (sent as <code>Authorization: Bearer &lt;token&gt;</code> or <code>X-API-Key</code>).
-      No credentials are included here — set your own value before starting the server.
-    </p>
-  </div>
-</section>
-
-<!-- 10. API playground -->
-<section id="api-playground" class="section section-alt">
-  <div class="wrap">
-    <h2>API playground</h2>
-    <p class="section-lede">
-      Editable sample requests and their expected response shape. These never fire
-      against a live server — copy a request and run it yourself with <code>curl</code>.
-    </p>
-
-    <div class="api-tabs" role="tablist" aria-label="API examples">
-      <button class="api-tab is-active" type="button" data-sample="listPlugins" role="tab" aria-selected="true">GET /api/v1/plugins</button>
-      <button class="api-tab" type="button" data-sample="createScan" role="tab" aria-selected="false">POST /api/v1/scans</button>
-      <button class="api-tab" type="button" data-sample="remediationPreview" role="tab" aria-selected="false">POST /api/v1/remediations/preview</button>
-    </div>
-
-    <div class="api-playground-grid">
-      <div class="code-block" data-copy>
-        <div class="code-block-head"><span>curl</span><button class="copy-btn" type="button">Copy</button></div>
-        <pre id="api-curl"></pre>
-      </div>
-      <div class="api-editor-col">
-        <label for="api-request-body">Request body (editable)</label>
-        <textarea id="api-request-body" spellcheck="false"></textarea>
-      </div>
-      <div class="code-block" data-copy>
-        <div class="code-block-head"><span>Example response</span><button class="copy-btn" type="button">Copy</button></div>
-        <pre id="api-response"></pre>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar"></button>
+      <div>
+        <div class="page-title" id="page-title">Overview</div>
       </div>
     </div>
-  </div>
-</section>
-
-<!-- 11. Documentation / source links -->
-<section id="docs" class="section">
-  <div class="wrap">
-    <h2>Documentation &amp; source</h2>
-    <div class="docs-grid">
-      <a class="doc-card" href="https://github.com/imharshitaa/DevSecKit/blob/main/README.md" target="_blank" rel="noopener">
-        <strong>README</strong><span>Project overview and quick start</span>
-      </a>
-      <a class="doc-card" href="https://github.com/imharshitaa/DevSecKit/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noopener">
-        <strong>Architecture</strong><span>Plugin SDK, orchestrator, risk engine, guardrails</span>
-      </a>
-      <a class="doc-card" href="https://github.com/imharshitaa/DevSecKit/blob/main/docs/API.md" target="_blank" rel="noopener">
-        <strong>API reference</strong><span>REST endpoints and auth model</span>
-      </a>
-      <a class="doc-card" href="https://github.com/imharshitaa/DevSecKit/tree/main/sdk/schemas" target="_blank" rel="noopener">
-        <strong>SDK schemas</strong><span>scan-request, finding, unified-risk JSON schemas</span>
-      </a>
-      <a class="doc-card" href="https://github.com/imharshitaa/DevSecKit/tree/main/examples/node-plugin" target="_blank" rel="noopener">
-        <strong>Example plugin</strong><span>Node.js third-party plugin reference</span>
-      </a>
-      <a class="doc-card" href="https://github.com/imharshitaa/DevSecKit/blob/main/.github/workflows/devsec-platform-ci.yml" target="_blank" rel="noopener">
-        <strong>CI workflow</strong><span>Platform API smoke test in GitHub Actions</span>
-      </a>
+    <div class="topbar-right">
+      <div class="search-box" id="global-search-box">
+        <span></span>
+        <input type="search" id="global-search" placeholder="Search findings, repos, risks…" aria-label="Global search" />
+      </div>
+      <div class="mode-toggle" id="mode-toggle" role="group" aria-label="Demo or Connected mode">
+        <button type="button" data-mode="demo">Demo</button>
+        <button type="button" data-mode="connected">Connected</button>
+      </div>
+      <select class="role-select" id="role-select" aria-label="Active role"></select>
+      <div class="avatar" id="avatar" title="Demo user">DU</div>
     </div>
-  </div>
-</section>
+  </header>
 
-</main>
+  <main class="main" id="view" role="main"></main>
+</div>
 
-<!-- 12. Footer -->
-<footer class="site-footer">
-  <div class="wrap footer-row">
-    <span>DevSecKit — terminal-first DevSecOps toolkit.</span>
-    <a href="https://github.com/imharshitaa/DevSecKit" target="_blank" rel="noopener">github.com/imharshitaa/DevSecKit</a>
-  </div>
-</footer>
-
-<script src="fixtures.js"></script>
-<script src="app.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
